@@ -67,7 +67,7 @@ func main() {
 	path := argument("path", "/explorer/")
 
 	if port == "none" {
-		log.Println("port=0.0.0.0:80 or port=/tmp/socket gibi bir adresi belirtin")		log.Fatalf("[X] Missing port argument")
+		log.Println("port=0.0.0.0:80 or port=/tmp/socket gibi bir adresi belirtin")		
 		log.Fatalf("[X] Missing port argument")
 	}	
 
