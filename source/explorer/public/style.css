@@ -1,0 +1,646 @@
+/* ModalView */
+.hover,[hover]{position:relative;cursor:pointer;overflow:hidden;}
+.light,[light]{position:relative;overflow:hidden;}
+.inverse, [inverse] {background: var(--front);color: var(--back);}
+
+.hover:hover:after,[hover]:hover:after,.light:before,[light]:before{
+  content:"";
+  position:absolute;
+  left:0;right:0;top:0;bottom:0;
+  box-shadow:inset 0 0 0 1000px;
+  opacity:0.2;
+}
+
+
+/* @web-editable-modal-view */
+web-editable--modal-view, web-editable--modal-view * {
+  box-sizing: border-box;
+  user-select:none;
+}
+
+web-editable--modal-view {
+  position: fixed;
+  display: flex;
+  z-index: 10000;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 18px;
+  line-height: 1.42857143;
+
+  --web-editable-background:#FFF;
+  --web-editable-second:#EEE;
+  --web-editable-main:#333;
+  --web-editable-primary:#2196f3;
+
+  background: var(--web-editable-background);
+  color: var(--web-editable-main);
+}
+
+
+
+web-editable--modal-view-background{
+  background-size: cover;
+  background-position: center;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  opacity: .25;
+  z-index: 0;
+}
+
+
+web-editable--modal-view[theme=dark]{
+  --web-editable-background:#000;
+  --web-editable-second:#444;
+  --web-editable-main:#FFF;
+  --web-editable-primary:#2196f3;
+}
+
+
+web-editable--modal-view[theme=dark-yellow] {
+  background: #000!important;
+  --web-editable-background: #000A;
+  --web-editable-second: #444;
+  --web-editable-main: #FFF;
+  --web-editable-primary: #FF9800;
+  --web-editable-primary-text: #000;
+}
+
+/*
+web-editable--modal-view[theme=dark-space] {
+  background: #000!important;
+  --web-editable-background: #0008;
+  --web-editable-second: #444;
+  --web-editable-main: #FFF;
+  --web-editable-primary: #2196f3;
+}
+web-editable--modal-view[theme=dark-space]::before {
+  background: url(https://source.unsplash.com/random/1200x800/?space);
+  background-size: cover;
+  background-position: center;
+}
+
+web-editable--modal-view[theme=dark-custom] {
+  background: #000!important;
+  --web-editable-background: #000A;
+  --web-editable-second: #444;
+  --web-editable-main: #FFF;
+  --web-editable-primary: #2196f3;
+}
+web-editable--modal-view[theme=dark-custom]::before {
+  background: url("../background.png");
+  background-size: cover;
+  background-position: center;
+}
+
+
+web-editable--modal-view[theme=dark-night]::before{
+  background: url(https://source.unsplash.com/random/1200x800/?city-night);
+  background-size: cover;
+  background-position: center;
+}
+
+
+web-editable--modal-view[theme=light-winter] {
+  background: #FFF!important;
+  --web-editable-background: #FFF;
+  --web-editable-second: #EEE;
+  --web-editable-main: #222;
+  --web-editable-primary: #2196f3;
+}
+web-editable--modal-view[theme=light-winter]::before {
+  background: url(https://source.unsplash.com/random/1200x800/?winter);
+  background-size: cover;
+  background-position: center;
+}
+*/
+
+.monaco-editor-background ,
+.monaco-editor-container-component > div ,
+.monaco-editor-container-component overflow-guard,
+.monaco-editor-container-component .view-lines.monaco-mouse-cursor-text,
+.monaco-editor-container-component .overflow-guard > .margin{
+  background: transparent!important;
+}
+
+
+[theme=dark-custom] .monaco-editor-container-component,
+[theme=dark-space] .monaco-editor-container-component,
+[theme=dark-night] .monaco-editor-container-component{
+  x-background:#000A;
+}
+[theme=light-winter] .monaco-editor-container-component{
+  x-background:#FFFA;
+}
+.monaco-editor-container-component > div{
+  outline: none;
+}
+
+.mtk9  { background: #F004; }
+.mtk10 { background: #03a9f444; }
+.mtk11 { background: #FF03; }
+.mtk12 { background: #00ff0044; }
+.mtk13 { background: #CCff0044; }
+
+
+web-editable--modal-view--head{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 50px;
+  width: 100%;
+  gap: 10px;
+  padding: 0px 10px;
+  position: relative;
+  z-index: 1;
+}
+
+web-editable--modal-view--icon{
+  display: inline-flex;
+  justify-content: center;
+  opacity: 0.9;
+  font-size:24px;
+}
+
+web-editable--modal-view--title{
+  opacity: 0.8;
+  margin-right:10px;
+}
+
+web-editable--modal-view--menu{
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  justify-content: end;
+  margin:0 10px;
+  margin-right:0;
+}
+
+web-editable--modal-view--close{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  opacity: .8;
+  border-radius: 100%;
+  font-size:12px;
+}
+
+web-editable--modal-view--close:hover{
+  border: 2px solid;
+  opacity: 1;
+}
+
+web-editable--modal-view--body{
+  position: relative;
+  display:block;
+  width: 100%;
+  height: calc(100% - 100px);
+  flex:1;
+  z-index: 1;
+}
+
+web-editable--modal-view--footer{
+  display: flex;
+  height:50px;
+}
+web-editable--modal-view--footer:empty {
+  display: none;
+}
+/*# web-editable--modal-view #*/
+
+/* @web-editable--ui */
+
+web-editable--ui--button{
+  position:relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--web-editable-primary);
+  color: white;
+  padding: 6px 12px;
+  border-radius: 6px;
+  gap:10px;
+  cursor:pointer;
+  transition:box-shadow .2s;
+  font-size:16px;
+  height:34px;
+}
+/* On Mobile */
+@media only screen and (max-width: 650px) {
+  web-editable--ui--button-text{
+    display:none;
+  }
+}
+
+
+web-editable--ui--button:hover{
+  box-shadow: inset 0 0 0px 2px #0006;
+}
+web-editable--ui--button:active{
+  box-shadow: inset 0 0 0px 2px #FFF6;
+}
+
+
+web-editable--ui--button.disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+
+web-editable--ui--icon-button{
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  gap: 10px;
+  cursor: pointer;
+  transition: box-shadow .2s;
+  width: 34px;
+  height: 34px;
+}
+
+web-editable--ui--icon-button:hover{
+  background: #0002;
+}
+
+web-editable--ui--input{
+  background: transparent;
+  color: var(--web-editable-main);
+  border: 1px solid var(--web-editable-main);
+  outline: none;
+  display: block;
+  min-width: 200px;
+  cursor: text;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 16px;
+}
+
+web-editable--ui--input:empty:before{
+  content:attr(placeholder);
+  opacity:.75;
+}
+
+web-editable--ui--input:focus{
+  border-color:var(--web-editable-primary);
+}
+
+/*# web-editable--ui #*/
+
+
+/** @content */
+web-editable--file-manager {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/** @address-bar */
+
+web-editable--file-manager--address-bar{
+  height: 40px;
+  min-height:40px;
+  display: flex;
+  flex-direction: row;
+  opacity: 0.9;
+  font-size:16px;
+}
+
+web-editable--file-manager--address-bar web-editable--file-manager--address-bar-item{
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-left:10px;
+  padding-right:20px;
+  cursor:pointer;
+}
+web-editable--file-manager--address-bar web-editable--file-manager--address-bar-item:after{
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  border-top: 2px solid;
+  border-right: 2px solid;
+  width: 20px;
+  height: 20px;
+  transform: rotate(45deg);
+  transform-origin: right top;
+}
+web-editable--file-manager--address-bar web-editable--file-manager--address-bar-item:hover{
+  color: var(--web-editable-primary);
+}
+
+/** @empty */
+web-editable--file-manager--files-empty {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  opacity: .4;
+}
+
+/** @content */
+
+web-editable--file-manager--files-container{
+  position:relative;
+  display: flex;
+  flex-direction: row;
+  flex:1;
+  height: calc(100% - 40px);
+}
+
+/** @dragover */
+web-editable--file-manager--files-container.web-editable--dragover web-editable--file-manager--files{
+  filter: blur(2px);
+  opacity: .5;
+}
+web-editable--file-manager--files-container.web-editable--dragover:after {
+  z-index: 2;
+  content: "";
+  position: absolute;
+  left: 1em;
+  top: 1em;
+  right: 1em;
+  bottom: 1em;
+  border: 4px dashed var(--web-editable-primary);
+}
+
+/** @item */
+/** @item-icon */
+
+web-editable--file-manager--item[type=folder] web-editable--file-manager--item-icon {
+  color: #ff9800;
+}
+web-editable--file-manager--item-icon img{
+  object-fit:contain;
+}
+web-editable--file-manager--item.selected web-editable--file-manager--item-icon {
+  color: white;
+  filter:grayscale(1);
+}
+
+web-editable--file-manager--item.selected {
+  background: var(--web-editable-primary);
+  color: white;
+}
+
+web-editable--file-manager--item.cutted {
+  opacity: .5;
+}
+
+web-editable--file-manager--item-name:focus {
+  outline: 1px solid;
+  background:white;
+  color:var(--web-editable-primary);
+}
+
+web-editable--file-manager--item-name[contenteditable] {
+  text-overflow: unset!important;
+  outline:1px solid;
+}
+
+web-editable--file-manager--files{
+  overflow-y: auto;
+}
+
+web-editable--file-manager--files-container[show-details=false] web-editable--file-manager--files{
+  width:100%;
+}
+
+web-editable--file-manager--files-container[view-mode=grid] web-editable--file-manager--item {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  width:100px;
+  overflow:hidden;
+  padding:6px;
+  margin:6px;
+  border-radius: 6px;
+}
+
+web-editable--file-manager--files-container[view-mode=grid] web-editable--file-manager--item web-editable--file-manager--item-icon {
+  font-size:48px;
+  display:flex;
+}
+
+web-editable--file-manager--files-container[view-mode=grid] web-editable--file-manager--item web-editable--file-manager--item-name {
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 4px;
+  white-space: pre;
+  text-overflow: ellipsis;
+  width: 100%;
+  text-align: center;
+  white-space: break-spaces;
+  overflow: hidden;
+  height:36px;
+}
+web-editable--file-manager--files-container[view-mode=grid] web-editable--file-manager--item-size{
+  display:none;
+}
+web-editable--file-manager--files-container[view-mode=grid] web-editable--file-manager--item-date{
+  display:none;
+}
+
+
+
+web-editable--file-manager--files-container[view-mode=list] web-editable--file-manager--item {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+  width: 240px;
+  font-size: 14px;
+  gap: 10px;
+  border-radius: 4px;
+  margin: 6px;
+}
+
+web-editable--file-manager--files-container[view-mode=list] web-editable--file-manager--item-name {
+  white-space: pre;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  flex:1;
+}
+web-editable--file-manager--files-container[view-mode=list] web-editable--file-manager--item-icon {
+  display:inline-flex;
+  align-items: center;
+  font-size:30px;
+}
+web-editable--file-manager--files-container[view-mode=list] web-editable--file-manager--item-date{
+  display:none;
+}
+web-editable--file-manager--files-container[view-mode=list] web-editable--file-manager--item-size {
+  font-size: 12px;
+  opacity: .5;
+}
+
+
+
+
+
+web-editable--file-manager--files-container web-editable--file-manager--item-name {
+    grid-area:web-editable--file-manager--item-name;
+}
+web-editable--file-manager--files-container web-editable--file-manager--item-icon {
+    grid-area:web-editable--file-manager--item-icon;
+}
+web-editable--file-manager--files-container web-editable--file-manager--item-date {
+    grid-area:web-editable--file-manager--item-date;
+}
+web-editable--file-manager--files-container web-editable--file-manager--item-size {
+    grid-area:web-editable--file-manager--item-size;
+}
+
+
+web-editable--file-manager--files-container[view-mode=detail] web-editable--file-manager--item {
+  display: inline-grid;
+  align-items: center;
+  padding: 6px;
+  width: 300px;
+  font-size: 16px;
+  gap: 2px;
+  column-gap:12px;
+  border-radius: 4px;
+  margin: 6px;
+  grid-template-columns: 48px 48px auto;
+  grid-template-rows: 32px 12px;
+  grid-template-areas: "web-editable--file-manager--item-icon web-editable--file-manager--item-name web-editable--file-manager--item-name" "web-editable--file-manager--item-icon web-editable--file-manager--item-size web-editable--file-manager--item-date";
+}
+
+web-editable--file-manager--files-container[view-mode=detail] web-editable--file-manager--item-name {
+  white-space: pre;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  flex:1;
+}
+web-editable--file-manager--files-container[view-mode=detail] web-editable--file-manager--item-icon {
+  display:inline-flex;
+  align-items: center;
+  font-size:48px;
+}
+web-editable--file-manager--files-container[view-mode=detail] web-editable--file-manager--item-date{
+  font-size:12px;
+  opacity:.5;
+  text-align:right;
+}
+web-editable--file-manager--files-container[view-mode=detail] web-editable--file-manager--item-size {
+  font-size: 12px;
+  opacity: .5;
+  text-align:left;
+}
+
+
+/** @grid-image */
+
+web-editable--file-manager--files-container[view-mode=grid-image] web-editable--file-manager--item {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  width:100px;
+  overflow:hidden;
+  padding:6px;
+  margin:6px;
+  border-radius: 6px;
+}
+
+web-editable--file-manager--files-container[view-mode=grid-image] web-editable--file-manager--item web-editable--file-manager--item-icon {
+  font-size:80px;
+  display:flex;
+}
+
+web-editable--file-manager--files-container[view-mode=grid-image] web-editable--file-manager--item web-editable--file-manager--item-name {
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 4px;
+  white-space: pre;
+  text-overflow: ellipsis;
+  width: 100%;
+  text-align: center;
+  white-space: break-spaces;
+  overflow: hidden;
+  height:36px;
+}
+web-editable--file-manager--files-container[view-mode=grid-image] web-editable--file-manager--item-size{
+  display:none;
+}
+web-editable--file-manager--files-container[view-mode=grid-image] web-editable--file-manager--item-date{
+  display:none;
+}
+/** @web-editable--file-manager--right-click-menu */
+web-editable--file-manager--right-click-menu{
+  left: 100px;
+  top: 100px;
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  width: 200px;
+  background: var(--web-editable-background);
+  box-shadow: 0px 0px 1px 1px #8888;
+  border-radius: 4px;
+  overflow:hidden;
+  font-size:15px;
+  z-index: 2;
+}
+web-editable--file-manager--right-click-menu-item {
+  padding: 4px 10px;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+web-editable--file-manager--right-click-menu-item.disabled{
+  background: var(--web-editable-second)!important;
+  color: var(--web-editable-main)!important;
+  opacity:.6;
+  display:none;
+  /*cursor:not-allowed;*/
+}
+web-editable--file-manager--right-click-menu-item:hover {
+  background: var(--web-editable-primary);
+  color: white;
+}
+web-editable--file-manager--right-click-menu-item[file-manager--command=delete]:hover {
+  background: #f44336;
+  color: white;
+}
+web-editable--file-manager--right-click-menu-item-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+web-editable--file-manager--right-click-menu-item-text svg{
+  margin-right:10px;
+}
+web-editable--file-manager--right-click-menu-item-shortcut {
+  font-size: 12px;
+  opacity: .8;
+}
+@media (max-width:650px)  { 
+  .hide-on-mobile,[hide-on-mobile]{
+    display:none;
+  }
+}
+@media (min-width:650px)  { 
+  .hide-on-desktop,[hide-on-desktop]{
+    display:none;
+  }
+}
+/*  */

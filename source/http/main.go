@@ -5,25 +5,56 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path"
 	"strings"
 )
 
-func main() {
-	
-	port := argument("port","0")
-	if(port=="0"){
-		log.Fatalf("[X] port=80 şeklinde port ataması yapınız!")	
-		return
+// noDirFileSystem, dizin listelemeyi engelleyip 403 Permission Denied döndürür.
+type noDirFileSystem struct {
+	fs http.FileSystem
+}
+
+func (n noDirFileSystem) Open(name string) (http.File, error) {
+	// URL yolu "/" ile bitiyorsa doğrudan dizin isteğidir
+	if strings.HasSuffix(name, "/") {
+		return nil, os.ErrPermission
 	}
-	
+
+	f, err := n.fs.Open(name)
+	if err != nil {
+		return nil, err
+	}
+
+	info, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+
+	// Hedef bir klasörse listelemeye izin verme
+	if info.IsDir() {
+		_ = f.Close()
+		return nil, os.ErrPermission
+	}
+
+	return f, nil
+}
+
+func main() {
+	port := argument("port", "0")
+	if port == "0" {
+		log.Fatalf("[X] port=80 şeklinde port ataması yapınız!")
+	}
+
 	// Aktif çalışma klasörünü al
 	currentDir, err := os.Getwd()
 	if err != nil {
 		log.Fatalf("[X] Klasör yolu alınamadı: %v", err)
 	}
 
-	// Dosya sunucusu handler'ı oluştur
-	fileServer := http.FileServer(http.Dir(currentDir))
+	// Dizin listelemeyi kapalı tutan dosya sunucusu handler'ı
+	fs := noDirFileSystem{fs: http.Dir(currentDir)}
+	fileServer := http.FileServer(fs)
 
 	// İstekleri loglayan ve ön bellekleme (caching) header'larını engelleyen middleware
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -34,6 +65,13 @@ func main() {
 
 		// İsteği konsola logla (Method, URL ve İstemci IP)
 		fmt.Printf("[%s] %s - %s\n", r.Method, r.RemoteAddr, r.URL.Path)
+
+		// Dosya adı yoksa veya yol "/" / "/klasor/" gibi bitiyorsa 403 döndür
+		cleanPath := path.Clean("/" + r.URL.Path)
+		if cleanPath == "/" || strings.HasSuffix(r.URL.Path, "/") {
+			http.Error(w, "Permission denied", http.StatusForbidden)
+			return
+		}
 
 		// Dosyayı sun (net/http içeride otomatik olarak MIME türlerini belirler)
 		fileServer.ServeHTTP(w, r)
@@ -49,8 +87,6 @@ func main() {
 		log.Fatalf("[X] Sunucu başlatılamadı: %v", err)
 	}
 }
-
-
 
 func argument(key string, defaults ...string) string {
 	response := ""
