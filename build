@@ -2,6 +2,16 @@
 echo "[.] Building $0"
 set -e
 
+should_run=false
+app_args=()
+
+for arg in "$@"; do
+  if [ "$arg" = "run" ]; then
+    should_run=true
+  else
+    app_args+=("$arg")
+  fi
+done
 
 resolve_output_name() {
   local current_dir="$PWD"
@@ -27,6 +37,27 @@ resolve_output_name() {
   fi
 }
 
+resolve_build_dir() {
+  local pwd_path="${PWD%/}"
+
+  case "$pwd_path" in
+    /app|/app/*)
+      echo "/build/app"
+      ;;
+    /web|/web/*)
+      echo "/build/web"
+      ;;
+    /test/x/*)
+      # /test/x/example.com -> /build/test/example.com
+      local rel="${pwd_path#/test/x/}"
+      echo "/build/test/${rel}"
+      ;;
+    *)
+      # Diğer tüm dizinlerde baştaki '/' atlanarak /build/<yol> altına koyar
+      echo "/build${pwd_path}"
+      ;;
+  esac
+}
 
 if [ -f "main.go" ]; then
   echo "[.] Golang Found"
@@ -34,19 +65,32 @@ if [ -f "main.go" ]; then
     /app/go mod init app
   fi
   /app/go mod tidy
+
   out_name="$(resolve_output_name)"
-  target_path="/build/${out_name}"
+  build_dir="$(resolve_build_dir)"
+  target_path="${build_dir}/${out_name}"
 
-  sudo mkdir -p /build
+  sudo mkdir -p "$build_dir"
   sudo /app/go build -o "$target_path"
-  sudo chmod +x "$target_path"
-  echo "[.] Built binary at ${target_path}"
 
-  "$target_path" "$@"
+  if [ -f "$target_path" ] && [ -s "$target_path" ]; then
+    sudo chmod +x "$target_path"
+    echo -e "\033[1;32m[+] ${target_path}\033[0m"
+    if [ "$should_run" = true ]; then
+      "$target_path" "${app_args[@]}"
+    fi
+  else
+    echo "[-] Build failed: ${target_path} bulunamadı veya boş." >&2
+    exit 1
+  fi
 elif [ -f "router.php" ]; then
-  /app/php "router.php" "$@"
+  if [ "$should_run" = true ]; then
+    /app/php "router.php" "${app_args[@]}"
+  fi
 elif [ -f "main.js" ]; then
-  /app/node main.js "$@"
+  if [ "$should_run" = true ]; then
+    /app/node main.js "${app_args[@]}"
+  fi
 else
   echo "Çalıştırılabilir bir giriş dosyası bulunamadı (main.go, router.php veya main.js)." >&2
   exit 1

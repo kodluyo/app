@@ -1,0 +1,89 @@
+# ⚙️ Motor - Ultra-High Performance Go Reverse Proxy
+
+Nginx ve HAProxy gibi endüstri standardı araçların mimari prensiplerinden ilham alınarak geliştirilmiş; **sıfır-kopyalama (zero-copy)**, **kilitsiz (lock-free)** ve **DDoS korumalı** özellikleriyle maksimum performans sunan minimalist, üretime hazır (production-ready) bir Core Proxy / API Gateway çözümüdür.
+
+---
+
+## 📂 Konfigürasyon (`router.json`)
+
+Yönlendirme kurallarınızı aynı dizindeki `router.json` dosyasından yönetebilirsiniz. Hem **TCP** portları hem de **Unix Domain Socket** desteklenir:
+
+```json
+{
+  "app.example.com": "tcp:4002",
+  "test.example.com,test2.example.com": "unix:/var/run/test.sock",
+  "app.example.com/hello": "tcp:4003",
+  "/explorer": "tcp:4001"
+}
+
+```
+
+---
+
+## 🚀 Derleme ve Kullanım
+
+### Derleme (Compile)
+
+```bash
+go build -o motor main.go
+
+```
+
+### Çalıştırma (Parametrik Yapı)
+
+Özel argüman yapısı sayesinde parametreleri doğrudan anahtar-değer şeklinde verebilirsiniz:
+
+```bash
+./motor port=80 config=/web/config/router.json max=4000
+
+```
+
+* **`port`**: Sunucunun dinleyeceği port (Varsayılan: `8080`)
+* **`config`**: Rota konfigürasyon dosyasının yolu (Varsayılan: `router.json`)
+* **`max`**: Eşzamanlı maksimum bağlantı sınırı / DDoS koruması (Varsayılan: `4000`)
+
+---
+
+## 🔄 Hot-Reload (Kesintisiz Konfigürasyon Güncelleme)
+
+`router.json` dosyasını güncelledikten sonra sunucuyu yeniden başlatmadan anında geçerli kılmak için süreç ID'sine (PID) `SIGHUP` sinyali gönderebilirsiniz:
+
+```bash
+kill -HUP <PID>
+
+```
+
+
+
+
+
+
+## 🌟 Öne Çıkan Mimari Özellikler
+
+### Path-Only Rotalar
+
+`"/explorer": "tcp:4001"` gibi yalnızca `/` ile başlayan kurallar, `Host` başlığındaki domaini dikkate almadan istek path'inin prefix'iyle eşleşir. Örneğin `/explorer` kuralı, tüm domainlerde `/explorer` ve alt path'lerine uygulanır. Aynı istek için domain'e özel bir rota da eşleşiyorsa domain'e özel rota önceliklidir; path-only rota fallback olarak kullanılır.
+
+### 1. Linux `syscall.Splice` ile Sıfır Kopyalama (Zero-Copy)
+
+Standart `io.Copy` yerine, Linux çekirdeğinin **`syscall.Splice`** sistem çağrısı kullanılır. Veriler kullanıcı alanına (*user space*) hiç çıkmadan, tamamen çekirdek belleğinde (*kernel-space*) bir boru (`pipe`) üzerinden doğrudan akıtılır. CPU verinin içeriğine dokunmadığı için yüksek trafiklerde bile işlemci yükü minimumda kalır.
+
+### 2. `atomic.Value` ile Kilitsiz (Lock-Free) Hot-Reload Rota Çözümleme
+
+Geleneksel okuma/yazma kilitleri (*sync.RWMutex*) yerine Go'nun **`atomic.Value`** yapısı tercih edilmiştir. Okuma işlemlerinde hiçbir kilit maliyeti yaşanmaz. `SIGHUP` sinyali ile **Zero-Downtime Hot-Reload** yapılarak, aktif bağlantılar kopmadan rota tablosu anlık olarak güncellenir.
+
+### 3. Sıfır-Atık (Zero-Allocation) HTTP Parser & Linear Search Optimizasyonu
+
+* **Zero-Allocation:** İstek içerisindeki `Host` ve `Path` bilgileri, `unsafe.String` kullanılarak bellek tahsisi yapılmadan çözümlenir; GC (Garbage Collection) baskısı sıfıra indirilir.
+* **Linear Search:** 20-40 adet rota içeren ölçekler için karmaşık ağaç yapıları (Trie/Radix) yerine CPU cache uyumlu saf doğrusal arama tercih edilmiştir. Rotalar uzunluklarına göre büyükten küçüğe sıralanarak en spesifik yolun ilk denemede yakalanması sağlanır.
+
+### 4. Kanal Tabanlı Akıllı DDoS & Bağlantı Limiti (`max`)
+
+Sınırsız bağlantı patlamalarını ve OOM (Out-Of-Memory) çökmelerini önlemek için kanal tabanlı bir semafor mekanizması (`limiter`) bulunur. Belirlenen eşik (Örn: `max=4000`) aşıldığında sistem kuyruğa alıp belleği şişirmek yerine **Fail-Fast** prensibiyle yeni gelen yükü anında keser (`clientConn.Close()`).
+
+### 5. `TCP_NODELAY` & Graceful Shutdown
+
+* **TCP_NODELAY:** Nagle algoritması devre dışı bırakılarak küçük paketlerin gecikmeksizin milisaniyesinde backende iletilmesi sağlanır.
+* **Graceful Shutdown:** `SIGINT` veya `SIGTERM` sinyallerinde yeni alım durdurulur ve aktif transferlerin güvenle tamamlanması beklenir.
+
+---

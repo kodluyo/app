@@ -1,4 +1,5 @@
 {
   "/explorer": "unix:/web/socket/explorer.sock",
-  "/console": "tcp:0"
+  "/console": "tcp:0",
+  "/":"unix:/web/socket/test.sock"
 }

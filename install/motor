@@ -1,0 +1,4 @@
+#!/bin/bash
+sh /app/lib/message.sh light "MOTOR"
+cd /app/source/motor
+sudo /app/build

@@ -416,3 +416,10 @@ func argument(key string, defaults ...string) string {
 	}
 	return ""
 }
+
+func write(values ...interface{}) {
+	originalFlags := log.Flags()
+	log.SetFlags(0)
+	log.Println(values...)
+	log.SetFlags(originalFlags)
+}
