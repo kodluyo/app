@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Kullanım:
+  manage info port=<PORT> [proto=all|tcp|udp]
+  manage reload port=<PORT> [proto=all|tcp|udp]
+
+Örnekler:
+  manage info port=80
+  manage reload port=80
+  manage info port=53 proto=udp
+EOF
+  exit 1
+}
+
+parse_port() {
+  local arg="${1:-}"
+  if [[ "$arg" =~ ^port=([0-9]{1,5})$ ]]; then
+    local port="${BASH_REMATCH[1]}"
+    if (( port >= 1 && port <= 65535 )); then
+      echo "$port"
+      return 0
+    fi
+  fi
+  echo "Hata: Geçersiz port parametresi ('$arg'). Beklenen biçim: port=80" >&2
+  exit 1
+}
+
+parse_proto() {
+  local arg="${1:-proto=all}"
+  case "$arg" in
+    proto=all) echo "all" ;;
+    proto=tcp) echo "tcp" ;;
+    proto=udp) echo "udp" ;;
+    *)
+      echo "Hata: Geçersiz protokol parametresi ('$arg'). Beklenen: proto=all|tcp|udp" >&2
+      exit 1
+      ;;
+  esac
+}
+
+# Root değilsek sudo ön eki kullanır; sudo yoksa veya parola gerekirse yönetir
+run_priv() {
+  if (( EUID == 0 )); then
+    "$@"
+    return $?
+  fi
+
+  if ! command -v sudo >/dev/null 2>&1; then
+    echo "Hata: Bu işlem için root yetkisi gerekiyor ancak 'sudo' kurulu değil." >&2
+    return 1
+  fi
+
+  # İlk çağrıda veya yetki süresi dolduğunda sudo kimlik doğrulamasını iste
+  if ! sudo -n true 2>/dev/null; then
+    sudo -v
+  fi
+
+  sudo "$@"
+}
+
+get_pids_by_port() {
+  local port="$1"
+  local proto="${2:-all}"
+  local pids=""
+
+  if command -v ss >/dev/null 2>&1; then
+    local ss_flags="-tulnp"
+    case "$proto" in
+      tcp) ss_flags="-tlnp" ;;
+      udp) ss_flags="-ulnp" ;;
+      all) ss_flags="-tulnp" ;;
+    esac
+
+    pids=$(run_priv ss -H $ss_flags 2>/dev/null \
+      | awk -v p=":$port" '
+          {
+            addr = $5
+            if (substr(addr, length(addr) - length(p) + 1) == p) {
+              print $0
+            }
+          }
+        ' \
+      | grep -oE 'pid=[0-9]+' \
+      | cut -d= -f2 \
+      | sort -u || true)
+  fi
+
+  if [[ -z "$pids" ]] && command -v lsof >/dev/null 2>&1; then
+    local lsof_proto="-i:${port}"
+    [[ "$proto" == "tcp" ]] && lsof_proto="-iTCP:${port}"
+    [[ "$proto" == "udp" ]] && lsof_proto="-iUDP:${port}"
+
+    pids=$(run_priv lsof -ti "$lsof_proto" 2>/dev/null | sort -u || true)
+  fi
+
+  if [[ -z "$pids" ]] && command -v fuser >/dev/null 2>&1; then
+    local raw_pids=""
+    if [[ "$proto" == "tcp" || "$proto" == "all" ]]; then
+      raw_pids+=$(run_priv fuser -n tcp "$port" 2>/dev/null | tr -s '[:space:]' '\n' || true)
+      raw_pids+=$'\n'
+    fi
+    if [[ "$proto" == "udp" || "$proto" == "all" ]]; then
+      raw_pids+=$(run_priv fuser -n udp "$port" 2>/dev/null | tr -s '[:space:]' '\n' || true)
+    fi
+    pids=$(printf '%s\n' "$raw_pids" | grep -E '^[0-9]+$' | sort -u || true)
+  fi
+
+  echo "$pids"
+}
+
+cmd_info() {
+  local port="$1"
+  local proto="$2"
+  local pids
+  pids=$(get_pids_by_port "$port" "$proto")
+
+  if [[ -z "$pids" ]]; then
+    echo "Port $port ($proto) üzerinde çalışan bir süreç bulunamadı."
+    return 1
+  fi
+
+  echo "Port $port ($proto) kullanan PID(ler): $(echo "$pids" | tr '\n' ' ')"
+  for pid in $pids; do
+    if run_priv kill -0 "$pid" 2>/dev/null; then
+      ps -fp "$pid"
+    fi
+  done
+}
+
+cmd_reload() {
+  local port="$1"
+  local proto="$2"
+  local pids
+  pids=$(get_pids_by_port "$port" "$proto")
+
+  if [[ -z "$pids" ]]; then
+    echo "Port $port ($proto) üzerinde yeniden yüklenecek süreç bulunamadı." >&2
+    return 1
+  fi
+
+  for pid in $pids; do
+    echo "PID $pid için SIGHUP (reload) gönderiliyor..."
+    if run_priv kill -HUP "$pid" 2>/dev/null; then
+      echo "PID $pid: SIGHUP başarıyla gönderildi."
+    else
+      echo "Hata: PID $pid için sinyal gönderilemedi." >&2
+      return 1
+    fi
+  done
+}
+
+main() {
+  if (( $# < 2 )); then
+    usage
+  fi
+
+  local subcommand="$1"
+  local port
+  local proto
+  port=$(parse_port "$2")
+  proto=$(parse_proto "${3:-proto=all}")
+
+  case "$subcommand" in
+    info)
+      cmd_info "$port" "$proto"
+      ;;
+    reload)
+      cmd_reload "$port" "$proto"
+      ;;
+    *)
+      echo "Hata: Bilinmeyen komut '$subcommand'" >&2
+      usage
+      ;;
+  esac
+}
+
+main "$@"
