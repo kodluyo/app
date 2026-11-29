@@ -92,6 +92,74 @@ func resolveSafePath(rootDir, basePath, reqURLPath string) (string, bool) {
 	return resolvedTarget, true
 }
 
+// resolveTargetFile, istek için sunulması gereken nihai dosya yolunu döndürür.
+func resolveTargetFile(rootDir, basePath, reqURLPath string) (string, bool) {
+	targetPath, ok := resolveSafePath(rootDir, basePath, reqURLPath)
+	if !ok {
+		return "", false
+	}
+
+	info, err := os.Stat(targetPath)
+	if err != nil {
+		return "", false
+	}
+
+	// Dizin ise yalnızca içinde index.html varsa sun; yoksa NoFile + 404
+	if info.IsDir() {
+		indexPath := filepath.Join(targetPath, "index.html")
+		idxInfo, idxErr := os.Stat(indexPath)
+		if idxErr != nil || idxInfo.IsDir() {
+			return "", false
+		}
+		return indexPath, true
+	}
+
+	return targetPath, true
+}
+
+func extractClientIP(remoteAddr string) string {
+	host, _, err := net.SplitHostPort(remoteAddr)
+	if err != nil {
+		return strings.TrimSpace(remoteAddr)
+	}
+	return host
+}
+
+func csvEscape(val string) string {
+	val = strings.ReplaceAll(val, "\r", " ")
+	val = strings.ReplaceAll(val, "\n", " ")
+	if strings.ContainsAny(val, ",\"") {
+		return `"` + strings.ReplaceAll(val, `"`, `""`) + `"`
+	}
+	return val
+}
+
+func printStdout(format string, args ...any) {
+	_, _ = fmt.Fprintf(os.Stdout, format, args...)
+	_ = os.Stdout.Sync()
+}
+
+func logRequestCSV(r *http.Request, resolvedFile string) {
+	now := time.Now().Format("2006-01-02 15:04:05.000")
+	method := fmt.Sprintf("%8s", r.Method)
+	ip := "[" + extractClientIP(r.RemoteAddr) + "]"
+	reqPath := r.URL.RequestURI()
+	if reqPath == "" {
+		reqPath = r.URL.Path
+	}
+	if resolvedFile == "" {
+		resolvedFile = "-"
+	}
+
+	printStdout("%s,%s,%s,%s,%s\n",
+		csvEscape(now),
+		method,
+		csvEscape(ip),
+		csvEscape(reqPath),
+		csvEscape(resolvedFile),
+	)
+}
+
 func createListener(target string) (net.Listener, string, bool, error) {
 	if strings.HasPrefix(target, "/") || strings.HasSuffix(target, ".sock") {
 		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
@@ -164,9 +232,9 @@ func main() {
 		w.Header().Set("Pragma", "no-cache")
 		w.Header().Set("Expires", "0")
 
-		fmt.Printf("[%s] %s - %s\n", r.Method, r.RemoteAddr, r.URL.Path)
+		targetPath, ok := resolveTargetFile(currentDir, basePath, r.URL.Path)
+		logRequestCSV(r, targetPath)
 
-		targetPath, ok := resolveSafePath(currentDir, basePath, r.URL.Path)
 		if !ok {
 			writeNoFile(w)
 			return
@@ -176,18 +244,6 @@ func main() {
 		if err != nil {
 			writeNoFile(w)
 			return
-		}
-
-		// Dizin ise yalnızca içinde index.html varsa sun; yoksa NoFile + 404
-		if info.IsDir() {
-			indexPath := filepath.Join(targetPath, "index.html")
-			idxInfo, idxErr := os.Stat(indexPath)
-			if idxErr != nil || idxInfo.IsDir() {
-				writeNoFile(w)
-				return
-			}
-			targetPath = indexPath
-			info = idxInfo
 		}
 
 		file, err := os.Open(targetPath)
@@ -211,7 +267,7 @@ func main() {
 	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
 	go func() {
 		<-sigChan
-		fmt.Printf("\n[!] Kapatılıyor...\n")
+		printStdout("\n[!] Kapatılıyor...\n")
 		_ = server.Close()
 		_ = listener.Close()
 		if isUnix {
@@ -219,10 +275,13 @@ func main() {
 		}
 	}()
 
-	fmt.Printf("[+] Sunucu başlatıldı: %s\n", displayAddr)
-	fmt.Printf("[+] Base path: %s\n", basePath)
-	fmt.Printf("[+] Sunulan klasör: %s\n", currentDir)
-	fmt.Printf("[+] Çıkış için CTRL+C tuşlarına basın.\n")
+
+	printStdout("HTTP SERVER")
+	printStdout("[+] Sunucu başlatıldı: %s\n", displayAddr)
+	printStdout("[+] Base path: %s\n", basePath)
+	printStdout("[+] Sunulan klasör: %s\n", currentDir)
+	printStdout("[+] Çıkış için CTRL+C tuşlarına basın.\n")
+	printStdout("TIME,METHOD,IP,REQUEST,FILE\n")
 
 	if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {
 		_ = time.Second

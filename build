@@ -75,7 +75,9 @@ if [ -f "main.go" ]; then
 
   if [ -f "$target_path" ] && [ -s "$target_path" ]; then
     sudo chmod +x "$target_path"
+    build_time="$(stat -c '%y' "$target_path" 2>/dev/null || date -r "$target_path")"
     echo -e "\033[1;32m[+] ${target_path}\033[0m"
+    echo "[.] Build Date: ${build_time}"
     if [ "$should_run" = true ]; then
       "$target_path" "${app_args[@]}"
     fi
