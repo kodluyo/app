@@ -1,0 +1,4 @@
+{
+  "/explorer": "unix:/web/socket/explorer.sock",
+  "/console": "tcp:0"
+}
